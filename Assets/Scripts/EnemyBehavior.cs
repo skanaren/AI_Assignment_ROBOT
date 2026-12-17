@@ -1,6 +1,20 @@
 using System.Collections.Generic;
 using System.IO;
+using Unity.VisualScripting;
+using UnityEditor;
 using UnityEngine;
+
+public class Node
+{
+    public Vector2Int position;
+    public Node parent;
+
+    public Node(Vector2Int position, Node parent)
+    {
+        this.position = position;
+        this.parent = parent;
+    }
+}
 
 [RequireComponent(typeof(EnemyController))]
 public class EnemyBehavior : MonoBehaviour
@@ -49,7 +63,62 @@ public class EnemyBehavior : MonoBehaviour
 
     public List<Vector2Int> GetPath(Vector3 aGoal)
     {
-        List<Vector2Int> path = new List<Vector2Int>();
+        List<Vector2Int> path = new();
+        List<Node> visited = new();
+        Queue<Node> unvisited = new();
+
+        Node bfs_start = new Node(controller.GetPosition(transform.position), null);
+        Node bfs_goal = new Node(controller.GetPosition(aGoal), null);
+        Node bfs_current = bfs_start;
+
+        unvisited.Enqueue(bfs_start);
+        visited.Add(bfs_start);
+
+        while (unvisited.Count > 0)
+        {
+            if (bfs_current != bfs_goal)
+            {
+                bfs_current = unvisited.Dequeue();
+
+                List<Vector2Int> neighbours = controller.GetNeighbors(bfs_current.position);
+
+                foreach (Vector2Int neighbour in neighbours)
+                {
+                    if (!controller.CanStep(bfs_current.position, neighbour))
+                        continue;
+
+                    bool seen = false;
+
+                    foreach (Node visitedNode in visited)
+                    {
+                        if (visitedNode.position == neighbour)
+                            seen = true;
+                    }
+
+                    if (!seen)
+                    {
+                        Node neighbourNode = new Node(neighbour, bfs_current);
+                        unvisited.Enqueue(neighbourNode);
+                        visited.Add(neighbourNode);
+                    }
+                }
+            }
+        }
+
+        Node pathCurrent = bfs_goal;
+
+        while (pathCurrent != bfs_start)
+        {
+            path.Add(pathCurrent.position);
+        }
+        path.Reverse();
+
+        return path;
+
+
+
+        List<Vector2Int> Path = new List<Vector2Int>();
+
 
         // In the beginning for your djikstra you might want a start and goal position in gridspace!
         // GetPosition will return a world pos converted to gridspace
@@ -64,7 +133,7 @@ public class EnemyBehavior : MonoBehaviour
         // you can check if a point is even walkable
         if (!controller.IsWalkable(start) || !controller.IsWalkable(goal))
         {
-            return path;
+            return Path;
         }
 
         // you can get the 8 neighbors of a tile
@@ -81,7 +150,7 @@ public class EnemyBehavior : MonoBehaviour
             if (controller.CanStep(current, neighbors[i]))
             {
                 current = neighbors[i];
-                path.Add(current);
+                Path.Add(current);
             }
         }
 
@@ -92,7 +161,7 @@ public class EnemyBehavior : MonoBehaviour
             if (controller.CanStep(current, current + new Vector2Int(1, 0)))
             {
                 current = current + new Vector2Int(1, 0);
-                path.Add(current);
+                Path.Add(current);
             }
             else
             {
@@ -111,6 +180,6 @@ public class EnemyBehavior : MonoBehaviour
         controller.AddShootBuffer(transform.position + new Vector3(0, 0, 10));
         controller.AddShootBuffer(transform.position + new Vector3(0, 0, -10));
 
-        return path;
+        return Path;
     }
 }
