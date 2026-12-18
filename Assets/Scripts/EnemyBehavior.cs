@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Unity.VisualScripting;
@@ -31,7 +32,7 @@ public class EnemyBehavior : MonoBehaviour
         controller.InitializeController();
 
         // imagine get path would be replaced with "GetDjikstraPath(player.transform.position);"
-        List<Vector2Int> path = GetPath(new Vector3(14, 0, -14));
+        List<Vector2Int> path = GetPath(new Vector3(5, 0, 7));
 
         if (path.Count > 0)
         {
@@ -48,10 +49,10 @@ public class EnemyBehavior : MonoBehaviour
         //MoveNorth();
 
         // Maybe update your statemachine here? ;)
-        if (controller.moveBuffer.Count == 0)
-        {
-            controller.SetMoveBuffer(GetPath(new Vector3(14, 0, -14)));
-        }
+        //if (controller.moveBuffer.Count == 0)
+        //{
+        //    controller.SetMoveBuffer(GetPath(new Vector3(1, 0, 3)));
+        //}
     }
 
     public void MoveNorth() // The most basic way to move the controller (used only for testing)
@@ -64,32 +65,30 @@ public class EnemyBehavior : MonoBehaviour
     public List<Vector2Int> GetPath(Vector3 aGoal)
     {
         List<Vector2Int> path = new();
-        List<Node> visited = new();
+        List<Node> found = new();
         Queue<Node> unvisited = new();
 
         Node bfs_start = new Node(controller.GetPosition(transform.position), null);
-        Node bfs_goal = new Node(controller.GetPosition(aGoal), null);
         Node bfs_current = bfs_start;
 
+        Vector2Int goal = controller.GetPosition(aGoal);
+
         unvisited.Enqueue(bfs_start);
-        visited.Add(bfs_start);
+        found.Add(bfs_start);
 
         while (unvisited.Count > 0)
         {
-            if (bfs_current != bfs_goal)
-            {
-                bfs_current = unvisited.Dequeue();
+            bfs_current = unvisited.Dequeue();
 
+            if (bfs_current.position != goal)
+            {
                 List<Vector2Int> neighbours = controller.GetNeighbors(bfs_current.position);
 
                 foreach (Vector2Int neighbour in neighbours)
                 {
-                    if (!controller.CanStep(bfs_current.position, neighbour))
-                        continue;
-
                     bool seen = false;
 
-                    foreach (Node visitedNode in visited)
+                    foreach (Node visitedNode in found)
                     {
                         if (visitedNode.position == neighbour)
                             seen = true;
@@ -98,18 +97,21 @@ public class EnemyBehavior : MonoBehaviour
                     if (!seen)
                     {
                         Node neighbourNode = new Node(neighbour, bfs_current);
+
                         unvisited.Enqueue(neighbourNode);
-                        visited.Add(neighbourNode);
+                        found.Add(neighbourNode);
+
                     }
                 }
             }
+            else
+                break;
         }
-
-        Node pathCurrent = bfs_goal;
-
-        while (pathCurrent != bfs_start)
+   
+        while (bfs_current != bfs_start)
         {
-            path.Add(pathCurrent.position);
+            path.Add(bfs_current.position);
+            bfs_current = bfs_current.parent;
         }
         path.Reverse();
 
@@ -117,69 +119,69 @@ public class EnemyBehavior : MonoBehaviour
 
 
 
-        List<Vector2Int> Path = new List<Vector2Int>();
+        //List<Vector2Int> Path = new List<Vector2Int>();
 
 
-        // In the beginning for your djikstra you might want a start and goal position in gridspace!
-        // GetPosition will return a world pos converted to gridspace
-        // (it will always return the closest tile to the position you gave)
+        //// In the beginning for your djikstra you might want a start and goal position in gridspace!
+        //// GetPosition will return a world pos converted to gridspace
+        //// (it will always return the closest tile to the position you gave)
 
-        Vector2Int start = controller.GetPosition(transform.position);
-
-
-        Vector2Int goal = controller.GetPosition(aGoal);
+        //Vector2Int start = controller.GetPosition(transform.position);
 
 
-        // you can check if a point is even walkable
-        if (!controller.IsWalkable(start) || !controller.IsWalkable(goal))
-        {
-            return Path;
-        }
+        //Vector2Int goal = controller.GetPosition(aGoal);
 
-        // you can get the 8 neighbors of a tile
-        List<Vector2Int> neighbors = controller.GetNeighbors(start);
 
-        // This current acts as a marker for where i currently am in the algorithm
-        Vector2Int current = start;
+        //// you can check if a point is even walkable
+        //if (!controller.IsWalkable(start) || !controller.IsWalkable(goal))
+        //{
+        //    return Path;
+        //}
 
-        for (int i = 0; i < neighbors.Count; i++)
-        {
-            // can step will see if you can actually walk to this tile FROM x to y
-            // if the tile you want to walk to is too far away it won't work
-            // CanStep will also do a IsWalkable check for you.
-            if (controller.CanStep(current, neighbors[i]))
-            {
-                current = neighbors[i];
-                Path.Add(current);
-            }
-        }
+        //// you can get the 8 neighbors of a tile
+        //List<Vector2Int> neighbors = controller.GetNeighbors(start);
 
-        // The following code is just filling the path with more tiles going positive in x.
-        // if at any point i reach a tile that i can't step on, i break the for loop.
-        for (int i = 0; i < 100; i++)
-        {
-            if (controller.CanStep(current, current + new Vector2Int(1, 0)))
-            {
-                current = current + new Vector2Int(1, 0);
-                Path.Add(current);
-            }
-            else
-            {
-                break;
-            }
-        }
+        //// This current acts as a marker for where i currently am in the algorithm
+        //Vector2Int current = start;
 
-        // You can also try to shoot at a position! like the player >:)
-        // Adding multiple at the same time means that the enemy will
-        // stop moving and shoot until it's shoot buffer is empty
+        //for (int i = 0; i < neighbors.Count; i++)
+        //{
+        //    // can step will see if you can actually walk to this tile FROM x to y
+        //    // if the tile you want to walk to is too far away it won't work
+        //    // CanStep will also do a IsWalkable check for you.
+        //    if (controller.CanStep(current, neighbors[i]))
+        //    {
+        //        current = neighbors[i];
+        //        Path.Add(current);
+        //    }
+        //}
 
-        // Remember! The shoot buffer is not part of the grid positions,
-        // It only lives in world position.
-        controller.AddShootBuffer(transform.position + new Vector3(10, 0, 0));
-        controller.AddShootBuffer(transform.position + new Vector3(-10, 0, 0));
-        controller.AddShootBuffer(transform.position + new Vector3(0, 0, 10));
-        controller.AddShootBuffer(transform.position + new Vector3(0, 0, -10));
+        //// The following code is just filling the path with more tiles going positive in x.
+        //// if at any point i reach a tile that i can't step on, i break the for loop.
+        //for (int i = 0; i < 100; i++)
+        //{
+        //    if (controller.CanStep(current, current + new Vector2Int(1, 0)))
+        //    {
+        //        current = current + new Vector2Int(1, 0);
+        //        Path.Add(current);
+        //    }
+        //    else
+        //    {
+        //        break;
+        //    }
+        //}
 
-        return Path;
+        //// You can also try to shoot at a position! like the player >:)
+        //// Adding multiple at the same time means that the enemy will
+        //// stop moving and shoot until it's shoot buffer is empty
+
+        //// Remember! The shoot buffer is not part of the grid positions,
+        //// It only lives in world position.
+        //controller.AddShootBuffer(transform.position + new Vector3(10, 0, 0));
+        //controller.AddShootBuffer(transform.position + new Vector3(-10, 0, 0));
+        //controller.AddShootBuffer(transform.position + new Vector3(0, 0, 10));
+        //controller.AddShootBuffer(transform.position + new Vector3(0, 0, -10));
+
+        //return Path;
     }
 }

@@ -23,7 +23,7 @@ public class ThirdPersonMovement : MonoBehaviour
     public void UpdateMovement(bool isRunning, ref bool isAiming, Vector2 input, ref bool isGrounded, ref bool jumpedThisFrame)
     {
         playerPosition = transform.position;
-        character_Grounded = IsGrounded();
+        character_Grounded = IsGrounded;
         isGrounded = character_Grounded;
         if (!character_Grounded) isAiming = false;
 
@@ -61,10 +61,10 @@ public class ThirdPersonMovement : MonoBehaviour
         character_controller.Move(Vector3.up * 0.1f); // Bruh...
         jumpedThisFrame = true;
     }
-    bool IsGrounded()
-    {
-        return Physics.CheckSphere(character_groundCheckTransform.position, character_groundCheckRadius, character_groundLayer);
-    }
+    bool IsGrounded => Physics.CheckSphere(
+        character_groundCheckTransform.position, 
+        character_groundCheckRadius, character_groundLayer);
+    
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.green;
